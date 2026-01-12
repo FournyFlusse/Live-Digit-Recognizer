@@ -17,8 +17,7 @@ class SimpleCNN(nn.Module):
         self.conv2 = nn.Conv2d(32, 64, kernel_size=3)
         # Couche de convolution 3 : 64 entrées, 128 filtres, noyau 3x3
         self.conv3 = nn.Conv2d(64, 128, kernel_size=3)
-        # Couche de sortie (Dense) : il faut calculer la taille après convolutions
-        # Après 2 conv et 2 pooling, une image 28x28 devient 5x5 avec 64 canaux
+        # Couche de sortie (Dense)
         self.fc1 = nn.Linear(1600, 128)
         self.fc2 = nn.Linear(128, 10)  # 10 classes (chiffres 0-9)
 
@@ -34,14 +33,14 @@ class SimpleCNN(nn.Module):
 # 2. Préparation des données
 transform = transforms.Compose([
     transforms.ToTensor(),
-    transforms.Normalize((0.1307,), (0.3081,))  # Moyenne et écart-type de MNIST
+    transforms.Normalize((0.1307,), (0.3081,))
 ])
 
 train_loader = torch.utils.data.DataLoader(
     datasets.MNIST('./data', train=True, download=True, transform=transform),
     batch_size=64, shuffle=True)
 test_loader = torch.utils.data.DataLoader(
-    datasets.MNIST('./data', train=False, transform=transform), # Note le train=False
+    datasets.MNIST('./data', train=False, transform=transform),
     batch_size=1000, shuffle=True)
 
 # 3. Initialisation
@@ -52,23 +51,19 @@ criterion = nn.CrossEntropyLoss()
 
 
 def test():
-    model.eval()  # Important : met le modèle en mode "examen" (fige le dropout, etc.)
+    model.eval()
     test_loss = 0
     correct = 0
 
-    with torch.no_grad():  # Économise la mémoire, on n'entraîne pas ici
+    with torch.no_grad():
         for data, target in test_loader:
             data, target = data.to(device), target.to(device)
             output = model(data)
 
-            # On additionne l'erreur (pour info)
             test_loss += criterion(output, target).item()
 
-            # C'est ici que la magie opère :
-            # argmax récupère l'index du neurone qui a la plus haute valeur (la prédiction)
             pred = output.argmax(dim=1, keepdim=True)
 
-            # On compare la prédiction (pred) avec la vraie réponse (target)
             correct += pred.eq(target.view_as(pred)).sum().item()
 
     # Calcul du pourcentage
@@ -78,19 +73,19 @@ def test():
     print(f'\n[Test] Précision : {correct}/{len(test_loader.dataset)} ({accuracy:.2f}%)\n')
     return accuracy
 
-# 4. Boucle d'entraînement (Simplifiée)
+# 4. Entraînement
 def train(epoch):
     model.train()
     for batch_idx, (data, target) in enumerate(train_loader):
         data, target = data.to(device), target.to(device)
-        optimizer.zero_grad()  # Reset des gradients
-        output = model(data)  # Passage avant (Forward)
+        optimizer.zero_grad()
+        output = model(data)
         loss = criterion(output, target)  # Calcul de l'erreur
 
         loss_history.append(loss.item())
 
-        loss.backward()  # Propagation arrière (Backprop)
-        optimizer.step()  # Mise à jour des poids
+        loss.backward()
+        optimizer.step()
 
         if batch_idx % 100 == 0:
             print(f"Epoch {epoch} [{batch_idx * 64}/{len(train_loader.dataset)}] Loss: {loss.item():.6f}")
@@ -100,7 +95,6 @@ import matplotlib.pyplot as plt
 
 
 def visualize_predictions(model, device, num_images=5):
-    # On récupère le dataset de test
     test_loader = torch.utils.data.DataLoader(
         datasets.MNIST('./data', train=False, transform=transform),
         batch_size=num_images, shuffle=True)
@@ -129,12 +123,13 @@ for epoch in range(1, 3):  # 2 époques pour tester
     acc = test()
     history_acc.append(acc)
 
+#Sauvegarde du modèle
 print("Sauvegarde du modèle...")
-# On sauvegarde uniquement les poids (le "cerveau") dans un fichier .pth
 torch.save(model.state_dict(), 'model.pth')
 print("Modèle sauvegardé sous 'model.pth' !")
 
-# Appelle-la après ton entraînement
+
+#Visualisation des résultats
 visualize_predictions(model, device)
 
 plt.figure(figsize=(10, 5))

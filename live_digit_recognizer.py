@@ -19,14 +19,12 @@ class SimpleCNN(nn.Module):
         self.conv2 = nn.Conv2d(32, 64, kernel_size=3)
         # Couche de convolution 3 : 64 entrées, 128 filtres, noyau 3x3
         self.conv3 = nn.Conv2d(64, 128, kernel_size=3)
-        # Couche de sortie (Dense) : il faut calculer la taille après convolutions
-        # Après 2 conv et 2 pooling, une image 28x28 devient 5x5 avec 64 canaux
         self.fc1 = nn.Linear(1600, 128)
-        self.fc2 = nn.Linear(128, 10)  # 10 classes (chiffres 0-9)
+        self.fc2 = nn.Linear(128, 10)
 
     def forward(self, x):
-        x = F.relu(F.max_pool2d(self.conv1(x), 2))  # Conv1 -> ReLU -> Pool
-        x = F.relu(F.max_pool2d(self.conv2(x), 2))  # Conv2 -> ReLU -> Pool
+        x = F.relu(F.max_pool2d(self.conv1(x), 2))
+        x = F.relu(F.max_pool2d(self.conv2(x), 2))
         x = x.view(x.size(0), -1)
         x = F.relu(self.fc1(x))
         x = self.fc2(x)
@@ -34,7 +32,7 @@ class SimpleCNN(nn.Module):
 
 
 # ==========================================
-# APPLICATION TEMPS RÉEL
+# APPLICATION
 # ==========================================
 class App:
     def __init__(self, root):
@@ -83,27 +81,16 @@ class App:
         # === CENTRE (Résultat) ===
         frame_center = tk.Frame(main_container, bg="#f0f0f0")
         frame_center.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=5)
-
-        # [CORRECTION STABILITÉ 1]
-        # On empêche ce cadre de se redimensionner tout seul
         frame_center.pack_propagate(False)
-
         center_content = tk.Frame(frame_center, bg="#f0f0f0")
         center_content.pack(expand=True)
 
-        # [CORRECTION STABILITÉ 2]
-        # width=2 : On force la largeur à 2 caractères.
-        # Que ce soit "?" ou "8", la boîte fera toujours la même taille.
-        self.label_result = tk.Label(center_content, text="?", font=("Helvetica", 90, "bold"), bg="#f0f0f0",
-                                     fg="#333333", width=2)
+        self.label_result = tk.Label(center_content, text="?", font=("Helvetica", 90, "bold"), bg="#f0f0f0",fg="#333333", width=2)
         self.label_result.pack(pady=20)
-
-        # width=20 : On force une largeur fixe pour le texte de confiance
         self.label_conf = tk.Label(center_content, text="...", font=("Helvetica", 14), bg="#f0f0f0", width=20)
         self.label_conf.pack(pady=(0, 30))
 
-        btn_clear = tk.Button(center_content, text="Effacer Tout", command=self.clear_canvas, bg="#FF5722", fg="white",
-                              font=("Helvetica", 16), padx=20)
+        btn_clear = tk.Button(center_content, text="Effacer Tout", command=self.clear_canvas, bg="#FF5722", fg="white",font=("Helvetica", 16), padx=20)
         btn_clear.pack(pady=10, fill=tk.X)
 
         # === DROITE (Vision IA) ===
@@ -112,12 +99,8 @@ class App:
 
         tk.Label(frame_right, text="Vision de l'IA", font=("Helvetica", 14), bg="white").pack(pady=10)
 
-        # [CORRECTION STABILITÉ 3]
-        # On crée un cadre conteneur de taille FIXE (280x280)
         self.frame_ia_fixed = tk.Frame(frame_right, width=280, height=280, bg="#eeeeee")
         self.frame_ia_fixed.pack(expand=True)
-
-        # MAGIE : On interdit au cadre de changer de taille même si l'image change
         self.frame_ia_fixed.pack_propagate(False)
 
         self.processed_image_label = tk.Label(self.frame_ia_fixed, bg="#eeeeee")
@@ -130,7 +113,6 @@ class App:
         self.canvas.create_oval(x1, y1, x2, y2, fill="black", outline="black")
         self.draw_handle.ellipse([x1, y1, x2, y2], fill=0)
 
-        # Compteur simple (Pas de Timer, juste pour ne pas surcharger)
         self.motion_counter += 1
         if self.motion_counter % 5 == 0:
             self.predict_digit()
